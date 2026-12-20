@@ -10,6 +10,7 @@
   border-top: 1px solid var(--line);
   font-size: 14px;
 }
+.review-info button { min-height: 32px }
 .payer-actions p { margin: 0 }
 .payer-actions button { min-height: 36px }
 .payer-actions label { width: 100%; color: var(--secondary) }
@@ -39,6 +40,11 @@
   min-height: 44px;
 }
 .secondary-button:hover { background: #dfeaff }
+.invoice-actions { container-type: inline-size }
+.invoice-actions .download { padding-inline: 8px }
+@container (max-width: 339px) {
+  .invoice-actions .download span { display: none }
+}
 .invoice-actions [role=alert], .preview-actions [role=alert] { order: 2; width: 100%; margin-top: 0 }
 
 /* Сводка всей заявки остаётся на месте при поиске товаров. */
@@ -138,7 +144,7 @@ html:has(dialog[open]) { overflow: hidden }
 .history-list p { margin-top: 3px }
 .modal.wide { width: min(820px, 96vw) }
 .preview-page { padding: 16px; background: #e8edf5; min-height: 90px }
-.preview-page:focus-visible { outline-offset: -3px }
+.modal-content:focus-visible, .preview-page:focus-visible { outline-offset: -3px }
 .preview-page img { display: block; width: 100%; margin-inline: auto; box-shadow: 0 2px 6px #24345229 }
 .preview-page img.enlarged { width: max(900px, 155%) }
 .preview-actions { padding: 14px 20px }

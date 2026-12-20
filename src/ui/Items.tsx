@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Check, ClipboardCheck, Clock3, Search, SearchX, Truck, X } from 'lucide-react'
 import { api, saveReview, SessionRequired } from '../orderSource'
 import type { Item, OrderView } from '../domain/order'
@@ -15,7 +15,12 @@ function productName(name: string) {
 }
 
 function normalizeSearch(text: string) {
-  return text.toLowerCase().trim().replace(/\s+/g, ' ')
+  return text.toLowerCase()
+    .replace(/(\d)\s*[xх×]\s*(?=\d)/g, '$1×')
+    .replace(/(\d),(?=\d)/g, '$1.')
+    .replace(/(\d)\s+(?=мм?(?:[.,\s]|$))/g, '$1')
+    .replace(/[‐‑–—]/g, '-')
+    .trim()
 }
 
 type Review = {
@@ -81,6 +86,7 @@ type ItemsProps = {
 }
 
 export function Items({ view, initialChecked, filter, setFilter, search, setSearch, reset }: ItemsProps) {
+  const searchField = useRef<HTMLInputElement>(null)
   const [reviewing, setReviewing] = useState(false)
   const [checked, setChecked] = useState(initialChecked)
   const [saving, setSaving] = useState(false)
@@ -104,9 +110,13 @@ export function Items({ view, initialChecked, filter, setFilter, search, setSear
   }
 
   function toggleReview() {
-    if (!reviewing) reset()
     setReviewing(!reviewing)
     setError('')
+  }
+
+  function showAll() {
+    reset()
+    searchField.current?.focus()
   }
 
   const { items, processedCount, totalCount, invoiceAvailable } = view
@@ -115,11 +125,14 @@ export function Items({ view, initialChecked, filter, setFilter, search, setSear
     { type: 'matched', name: 'Подобраны', count: processedCount },
     { type: 'pending', name: 'В подборе', count: totalCount - processedCount },
   ] as const
-  const query = normalizeSearch(search)
-  const rows = items.filter(row =>
-    (filter === 'all' || filter === row.status) &&
-    [row.clientName, row.supplierName, row.supplierSku].some(text => text && normalizeSearch(text).includes(query)),
-  )
+  const terms = normalizeSearch(search).split(/\s+/)
+  const rows = items.filter(row => {
+    if (filter !== 'all' && filter !== row.status) return false
+    // Используем только данные, доступные на выбранном этапе.
+    const text = normalizeSearch([row.clientName, row.supplierName, row.supplierSku].join(' '))
+    return terms.every(term => text.includes(term))
+  })
+  const pendingOnly = rows.length > 0 && rows.every(row => row.status === 'pending')
   return (
     <section className="items panel" aria-labelledby="items-title">
       <div className="toolbar">
@@ -138,18 +151,21 @@ export function Items({ view, initialChecked, filter, setFilter, search, setSear
         </button>}
         <div className="search">
           <Search size={18} />
-          <input type="text" inputMode="search" aria-label="Поиск по названию или артикулу"
+          <input ref={searchField} type="text" inputMode="search" aria-label="Поиск по названию или артикулу"
             value={search} placeholder="Поиск по товарам" onChange={e => setSearch(e.target.value)}
             onKeyDown={e => { if (e.key === 'Escape') setSearch('') }} />
-          {search && <button aria-label="Очистить поиск" onClick={e => {
-            e.currentTarget.parentElement?.querySelector('input')?.focus()
+          {search && <button aria-label="Очистить поиск" onClick={() => {
+            searchField.current?.focus()
             setSearch('')
           }}><X size={17} /></button>}
         </div>
       </div>
       {reviewing && <div className="review-info">
         <strong role="status">{saving ? 'Сохраняем…' : `Сверено ${checked.length} из ${processedCount}`}</strong>
-        <span>{checked.length === processedCount ? 'Все предложения сверены.' : 'Отметьте проверенные предложения.'} {api ? 'Личные отметки хранятся на сервере 30 дней.' : 'Отметки сохраняются в этом браузере.'}</span>
+        {pendingOnly ? <>
+          <span>Эти позиции можно будет сверить после подбора.</span>
+          <button onClick={showAll}>Показать все позиции</button>
+        </> : <span>{checked.length === processedCount ? 'Все предложения сверены.' : 'Отметьте проверенные предложения.'} {api ? 'Личные отметки хранятся на сервере 30 дней.' : 'Отметки сохраняются в этом браузере.'}</span>}
         {error && <span role="alert">{error}</span>}
       </div>}
       <span className="sr-only" role="status">Найдено позиций: {rows.length}</span>
@@ -174,7 +190,7 @@ export function Items({ view, initialChecked, filter, setFilter, search, setSear
       ) : <div className="empty">
         <SearchX size={28} />
         <p>По вашему запросу ничего не найдено</p>
-        <button onClick={reset}>Сбросить поиск и фильтр</button>
+        <button onClick={showAll}>Сбросить поиск и фильтр</button>
       </div>}
     </section>
   )

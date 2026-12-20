@@ -39,7 +39,7 @@ export function Shipping({ view }: { view: OrderView }) {
                 </span>
                 <ChevronRight size={17} />
               </>}>
-              <div className="modal-content">
+              <div className="modal-content" tabIndex={0} role="region" aria-label="Состав группы отгрузки">
                 <p>Позиций в группе — {count} · {quantity}{totalKopecks !== null && <> · {money(totalKopecks)}</>}</p>
                 <ul className="shipment-items">
                   {view.items.filter(item => ids.includes(item.id)).map(row => (
