@@ -21,6 +21,7 @@ type Offer = {
 export type Item = {
   id: number
   clientName: string
+  image?: string
   quantity: number
   unit: string
 } & (Offer | typeof pendingOffer)
@@ -96,6 +97,7 @@ function readItem(value: unknown): Item {
   const item = record(value)
   const request = {
     id: positiveInteger(item.id),
+    ...(typeof item.image === 'string' && /^[a-z0-9]+$/i.test(item.image) ? { image: item.image } : {}),
     clientName: text(item.clientName),
     quantity: positiveInteger(item.quantity),
     unit: text(item.unit),
@@ -138,8 +140,8 @@ function summarize(items: Item[]) {
   return { processedCount, totalCount: items.length, totalKopecks: processedCount ? sum : null }
 }
 
-// В демонстрации подбора готовы запросы №1–7. Их номера не зависят от порядка строк.
-const lastMatchedIdAtSelection = 7
+// Снимки промежуточного подбора привязаны к номерам позиций, а не порядку в таблице.
+const selectionLimit: Record<string, number> = { '853933': 7, '100101': 2, '100102': 1 }
 
 export function buildView(input: unknown, stage: Stage): OrderView {
   const order = record(input)
@@ -163,13 +165,15 @@ export function buildView(input: unknown, stage: Stage): OrderView {
     throw new Error('Расчёт по позициям расходится с итогами заявки')
   }
 
+  const number = text(order.number)
+  const lastMatchedIdAtSelection = selectionLimit[number] ?? 0
   const items = source.map(item =>
     stage === 'A' || (stage === 'B' && item.id > lastMatchedIdAtSelection)
       ? { ...item, ...pendingOffer }
       : item,
   )
   return {
-    number: text(order.number),
+    number,
     stage,
     payer: readPayer(order.payer),
     invoice: readInvoice(order.invoice),

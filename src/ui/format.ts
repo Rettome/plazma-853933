@@ -1,11 +1,21 @@
-const rubles = new Intl.NumberFormat('ru-RU', {
-  style: 'currency',
-  currency: 'RUB',
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
-})
+function rubles(fraction: number) {
+  return new Intl.NumberFormat('ru-RU', {
+    style: 'currency',
+    currency: 'RUB',
+    minimumFractionDigits: fraction,
+    maximumFractionDigits: fraction,
+  })
+}
 
-export const money = (kopecks: number) => rubles.format(kopecks / 100)
+const whole = rubles(0)
+const withKopecks = rubles(2)
+export const money = (kopecks: number) => (kopecks % 100 ? withKopecks : whole).format(kopecks / 100)
+
+export function positions(n: number) {
+  if (n % 100 >= 11 && n % 100 <= 14) return 'позиций'
+  if (n % 10 === 1) return 'позицию'
+  return [2, 3, 4].includes(n % 10) ? 'позиции' : 'позиций'
+}
 
 // В автономном HTML те же файлы встроены как data URL.
 const embedded: Record<string, string> = JSON.parse(

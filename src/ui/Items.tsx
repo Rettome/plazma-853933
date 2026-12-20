@@ -1,4 +1,6 @@
-import { Clock3, Search, SearchX, Truck, X } from 'lucide-react'
+import { useState } from 'react'
+import { Check, ClipboardCheck, Clock3, Search, SearchX, Truck, X } from 'lucide-react'
+import { api, saveReview, SessionRequired } from '../orderSource'
 import type { Item, OrderView } from '../domain/order'
 import { asset, money } from './format'
 
@@ -16,11 +18,27 @@ function normalizeSearch(text: string) {
   return text.toLowerCase().trim().replace(/\s+/g, ' ')
 }
 
-function ItemRow({ row, issued }: { row: Item; issued: boolean }) {
-  const image = productImages[row.id]
+type Review = {
+  checked: number[]
+  saving: boolean
+  change: (id: number, checked: boolean) => void
+}
+
+function ItemRow({ row, issued, review }: { row: Item; issued: boolean; review?: Review }) {
+  const image = row.image ?? productImages[row.id]
+  const checked = review?.checked.includes(row.id)
   return (
     <tr id={`item-${row.id}`} data-item-id={row.id} className={row.status} tabIndex={-1}>
-      <td className="number"><span className="mobile">№</span>{row.id}</td>
+      <td className="number">
+        <span className="mobile">№</span>{row.id}
+        {review && row.status === 'matched' && (
+          <label className="review-check">
+            <input type="checkbox" data-review-id={row.id} aria-label={`Позиция №${row.id} сверена`}
+              checked={checked} disabled={review.saving}
+              onChange={event => review.change(row.id, event.target.checked)} />
+          </label>
+        )}
+      </td>
       <td className="requested">
         <div>
           {image && <img width="58" height="58" src={asset(`products/${image}.webp`)} alt="" />}
@@ -54,6 +72,7 @@ function ItemRow({ row, issued }: { row: Item; issued: boolean }) {
 type Filter = 'all' | Item['status']
 type ItemsProps = {
   view: OrderView
+  initialChecked: number[]
   filter: Filter
   setFilter: (filter: Filter) => void
   search: string
@@ -61,7 +80,35 @@ type ItemsProps = {
   reset: () => void
 }
 
-export function Items({ view, filter, setFilter, search, setSearch, reset }: ItemsProps) {
+export function Items({ view, initialChecked, filter, setFilter, search, setSearch, reset }: ItemsProps) {
+  const [reviewing, setReviewing] = useState(false)
+  const [checked, setChecked] = useState(initialChecked)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  async function change(id: number, value: boolean) {
+    setSaving(true)
+    setError('')
+    const previous = checked
+    setChecked(value ? [...checked, id] : checked.filter(itemId => itemId !== id))
+    try {
+      setChecked(await saveReview(view, id, value))
+    } catch (reason) {
+      setChecked(previous)
+      setError(reason instanceof SessionRequired
+        ? 'Сеанс недоступен. Разрешите cookie и обновите страницу.'
+        : 'Не удалось сохранить отметку. Повторите попытку.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  function toggleReview() {
+    if (!reviewing) reset()
+    setReviewing(!reviewing)
+    setError('')
+  }
+
   const { items, processedCount, totalCount, invoiceAvailable } = view
   const filters = [
     { type: 'all', name: 'Все', count: totalCount },
@@ -84,6 +131,11 @@ export function Items({ view, filter, setFilter, search, setSearch, reset }: Ite
             </button>
           ))}
         </div>
+        {processedCount > 0 && <button className="review-toggle" data-testid="review-toggle"
+          aria-pressed={reviewing} onClick={toggleReview} disabled={saving}>
+          {reviewing ? <Check size={17} /> : <ClipboardCheck size={17} />}
+          {reviewing ? 'Закончить сверку' : 'Сверить товары'}
+        </button>}
         <div className="search">
           <Search size={18} />
           <input type="text" inputMode="search" aria-label="Поиск по названию или артикулу"
@@ -95,6 +147,11 @@ export function Items({ view, filter, setFilter, search, setSearch, reset }: Ite
           }}><X size={17} /></button>}
         </div>
       </div>
+      {reviewing && <div className="review-info">
+        <strong role="status">{saving ? 'Сохраняем…' : `Сверено ${checked.length} из ${processedCount}`}</strong>
+        <span>{checked.length === processedCount ? 'Все предложения сверены.' : 'Отметьте проверенные предложения.'} {api ? 'Личные отметки хранятся на сервере 30 дней.' : 'Отметки сохраняются в этом браузере.'}</span>
+        {error && <span role="alert">{error}</span>}
+      </div>}
       <span className="sr-only" role="status">Найдено позиций: {rows.length}</span>
       {rows.length ? (
         <table aria-labelledby="items-title">
@@ -110,7 +167,8 @@ export function Items({ view, filter, setFilter, search, setSearch, reset }: Ite
             </tr>
           </thead>
           <tbody>
-            {rows.map(row => <ItemRow key={row.id} row={row} issued={invoiceAvailable} />)}
+            {rows.map(row => <ItemRow key={row.id} row={row} issued={invoiceAvailable}
+              review={reviewing ? { checked, saving, change } : undefined} />)}
           </tbody>
         </table>
       ) : <div className="empty">

@@ -23,6 +23,7 @@ function action(page: Page, name: RegExp) {
 async function selectStage(page: Page, stage: Stage) {
   await page.getByTestId('demo-trigger').press('Enter')
   await page.locator('[data-stage="' + stage + '"]').press('Enter')
+  await expect(page.locator('[aria-current="step"]')).toBeVisible()
 }
 
 async function checkStage(page: Page, stage: Stage) {
@@ -132,7 +133,8 @@ test('Реквизиты открываются с клавиатуры, в но
 
 test('Скачивается исходный учебный PDF', async ({ page }, testInfo) => {
   await page.goto('./')
-  const response = await page.request.get(new URL('materials/invoice-demo.pdf', page.url()).href)
+  const target = await page.locator('meta[name="order-api"]').count() ? 'api/orders/853933/invoice?stage=D' : 'materials/invoice-demo.pdf'
+  const response = await page.request.get(new URL(target, page.url()).href)
   expect(response.status()).toBe(200)
   expect(response.headers()['content-type']).toMatch(/^application\/pdf\b/i)
 
@@ -179,7 +181,7 @@ test('Фильтр и поиск не меняют счёт, переход к �
 
 test('При ответе HTML вместо PDF видна ошибка и можно повторить скачивание', async ({ page }) => {
   await page.goto('./')
-  await page.route('**/materials/invoice-demo.pdf', route => route.fulfill({
+  await page.route(/\/(materials\/invoice-demo\.pdf|api\/orders\/853933\/invoice\?stage=D)$/, route => route.fulfill({
     status: 200, contentType: 'text/html', body: '<html></html>',
   }), { times: 1 })
   const downloads: string[] = []

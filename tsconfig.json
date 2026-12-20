@@ -11,8 +11,10 @@
     "noUnusedParameters": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
     "resolveJsonModule": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["src", "tests", "*.config.ts"]
+  "include": ["src", "server", "tests", "*.config.ts"]
 }

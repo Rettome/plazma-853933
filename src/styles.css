@@ -109,7 +109,9 @@ header { background: white; border-bottom: 1px solid var(--line) }
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 9px;
-  width: min(300px, 91vw);
+  width: min(334px, 93vw);
+  max-height: calc(100dvh - 92px);
+  overflow: auto;
   box-shadow: 0 12px 40px #18366525;
 }
 .menu p { font-size: 13px; padding: 8px 11px 12px; color: var(--muted) }
@@ -126,6 +128,11 @@ header { background: white; border-bottom: 1px solid var(--line) }
 .menu button[aria-pressed=true] { background: var(--soft); color: var(--blue) }
 .menu svg { margin-left: auto }
 .menu button span { font-size: 13px; width: 18px }
+.menu .order-choice { gap: 8px; padding: 11px 9px }
+.order-choice strong { font-size: 13px; font-weight: 650 }
+.menu .order-choice span { width: auto; text-align: left; letter-spacing: -.01em }
+.menu .menu-divider { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 14px }
+.loading { padding-block: 36px; color: var(--muted) }
 .demo-banner { padding: 8px 0; background: #e9f1ff; color: #2347a6; font-size: 14px }
 .demo-banner button { min-height: 32px }
 
@@ -161,7 +168,7 @@ header { background: white; border-bottom: 1px solid var(--line) }
   justify-content: space-between;
   gap: 26px;
 }
-.document-art { position: absolute; width: 31%; max-width: 235px; top: 3%; right: 2.6%; pointer-events: none }
+.document-art { position: absolute; width: 31%; max-height: 67%; max-width: 235px; top: 3%; right: 2.6%; pointer-events: none }
 .progress-copy { position: relative; width: 69% }
 .counts { gap: 16px; font-size: 13px; line-height: 1.35; font-weight: 600 }
 .counts > span { color: var(--blue) }
@@ -269,7 +276,33 @@ header { background: white; border-bottom: 1px solid var(--line) }
 
 /* Состав */
 .items { overflow: clip }
-.toolbar { padding: 21px var(--pad); gap: 26px }
+.toolbar { padding: 21px var(--pad); gap: 20px }
+.review-toggle {
+  border-radius: 10px;
+  min-height: 40px;
+  padding-inline: 10px;
+  font-size: 14px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.review-toggle:hover, .review-toggle[aria-pressed=true] { background: var(--soft) }
+.review-toggle + .search { margin-left: 0 }
+.review-info {
+  background: #edf4ff;
+  color: #34547d;
+  border-top: 1px solid #dce7fe;
+  padding: 14px var(--pad);
+  font-size: 13px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+}
+.review-info strong { color: #2049bd; font-weight: 650 }
+.review-info [role=alert] { margin: 0 }
+.review-check { display: grid; place-items: center; margin: 0 auto; width: 32px; height: 32px; cursor: pointer }
+.review-check input { cursor: pointer; margin: 0; width: 19px; height: 19px; accent-color: var(--blue) }
+tr:has(.review-check input:checked) { background: #f3f8ff }
 .filters { gap: 4px }
 .filters button {
   padding: 9px 13px;
@@ -335,9 +368,11 @@ footer button { min-height: 40px }
   .counts { gap: 10px; font-size: 12px }
   .timeline li { font-size: 12px }
   .invoice h2 { font-size: 14px }
-  .toolbar { gap: 16px }
+  .toolbar { gap: 6px }
+  .toolbar h2 { font-size: 21px }
+  .review-toggle { font-size: 13px; padding-inline: 6px }
   .filters button { padding-inline: 9px }
-  .search { width: 212px }
+  .search { width: 185px; gap: 6px }
   .eta { padding-left: 2vw }
   th, td { padding-inline: 7px }
   .requested img { width: 46px; height: 46px; padding: 2px }
@@ -359,7 +394,12 @@ footer button { min-height: 40px }
   .progress-copy p { font-size: 14px }
   .progress h2 { margin: 13px 0 8px }
   .invoice { padding: 20px var(--pad) }
-  .toolbar { flex-wrap: wrap; gap: 13px 8px; padding: 16px 0 }
+  .toolbar { flex-wrap: wrap; gap: 10px 8px; padding: 16px 0 }
+  .toolbar:has(.review-toggle) .filters { order: 2; margin-left: 0 }
+  .review-toggle { order: 1 }
+  .review-toggle + .search { order: 3; margin-left: auto; width: 42% }
+  .toolbar:has(.review-toggle) h2 { flex: 1 1 60% }
+  .review-info { border-radius: 12px; border: 1px solid #dce7fe; margin-bottom: 12px; padding: 12px 16px }
   .toolbar h2 { font-size: 22px }
   .items { border: 0; border-radius: 0; box-shadow: none; background: transparent; overflow: visible }
   .filters button { font-size: 13px; padding-inline: 9px }
@@ -385,6 +425,9 @@ footer button { min-height: 40px }
   td { display: block; border: 0; padding: 0 }
   td.number { position: absolute; top: 17px; right: 18px; font-size: 12px; width: auto }
   .number .mobile { display: inline }
+  td.number:has(.review-check) { display: flex; align-items: center; top: 9px; right: 9px }
+  tr:has(.review-check) .requested .mobile { padding-right: 60px }
+  .review-check { margin-left: 3px; width: 36px; height: 36px }
   td.requested { width: auto; grid-area: request; padding-right: 0; font-size: 15px; font-weight: 600 }
   td.requested .mobile { padding-right: 42px }
   .requested img { width: 52px; height: 52px }
@@ -468,6 +511,10 @@ footer button { min-height: 40px }
   .notice { margin-top: 10px; font-size: 12px }
   .toolbar { gap: 12px; padding: 14px 0 }
   .toolbar h2 { font-size: 21px }
+  .toolbar:has(.review-toggle) h2 { flex: 1 1 auto }
+  .review-toggle { font-size: 13px; min-height: 36px; padding: 0 5px; background: #eaf0ff; min-width: 126px }
+  .review-toggle + .search { order: 1; width: 100%; padding-inline: 12px }
+  .review-toggle + .search input { font-size: 14px }
   .search { width: min(47%, 240px); height: 38px; gap: 6px; padding: 0 9px; order: 0 }
   .search input { font-size: 13px }
   .filters { width: 100%; order: 1; gap: 0; justify-content: space-between }
@@ -509,6 +556,7 @@ footer button { min-height: 40px }
   .unpaid { font-size: 11px; padding: 3px 6px }
   .invoice h2 svg { display: none }
   .toolbar h2 { font-size: 18px }
+  .review-toggle { font-size: 12px; gap: 4px; min-width: auto }
   .search { width: 47%; padding: 0 6px }
   .search input { font-size: 11px }
 }

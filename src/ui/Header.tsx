@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Building2, Check, ChevronDown, FlaskConical, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import type { OrderView, Stage } from '../domain/order'
+import { examples, originalNumber, type Selection } from '../orderSource'
 import { asset } from './format'
 
 export const steps = [
@@ -11,11 +12,11 @@ export const steps = [
 ] as const
 
 type HeaderProps = {
-  stage: Stage
-  onChange: (stage: Stage) => void
+  selection: Selection
+  onChange: (next: Selection) => void
 }
 
-export function Header({ stage, onChange }: HeaderProps) {
+export function Header({ selection: { number, stage }, onChange }: HeaderProps) {
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const control = useRef<HTMLDivElement>(null)
@@ -33,8 +34,8 @@ export function Header({ stage, onChange }: HeaderProps) {
     }
   }, [open])
 
-  function choose(next: Stage) {
-    onChange(next)
+  function choose(next: Stage, selected = number) {
+    onChange({ number: selected, stage: next })
     setOpen(false)
     trigger.current?.focus()
   }
@@ -54,11 +55,20 @@ export function Header({ stage, onChange }: HeaderProps) {
         }}>
           <button className="demo-trigger" data-testid="demo-trigger" ref={trigger}
             aria-expanded={open} aria-controls="stage-list" onClick={() => setOpen(!open)}>
-            <SlidersHorizontal size={17} /> <span>Демо<span className="demo-detail"> · этап заявки</span></span>
+            <SlidersHorizontal size={17} /> <span>Демо<span className="demo-detail"> · заявки и этапы</span></span>
             <ChevronDown className="chevron" size={16} />
           </button>
           <div hidden={!open} id="stage-list" className="menu">
-            <p>Пример этапов одной заявки</p>
+            <p>Примеры заявок</p>
+            {examples.map(({ data, label }) => (
+              <button key={data.number} className="order-choice" data-order={data.number}
+                aria-pressed={data.number === number} onClick={() => choose('D', data.number)}>
+                <strong>№{data.number}</strong>
+                <span>{label}</span>
+                {data.number === number && <Check size={18} />}
+              </button>
+            ))}
+            <p className="menu-divider">Этапы заявки №{number}</p>
             {steps.map(({ id, title }, i) => (
               <button key={id} data-stage={id} aria-pressed={stage === id} onClick={() => choose(id)}>
                 <span>{i + 1}</span> {title} {stage === id && <Check size={18} />}
@@ -67,10 +77,10 @@ export function Header({ stage, onChange }: HeaderProps) {
           </div>
         </div>
       </div>
-      {stage !== 'D' && <div className="demo-banner">
+      {(stage !== 'D' || number !== originalNumber) && <div className="demo-banner">
         <div className="container">
-          <span>Демо · {steps.find(s => s.id === stage)?.title}</span>
-          <button onClick={() => choose('D')}><RotateCcw size={15} /> К текущей заявке</button>
+          <span>{number === originalNumber ? 'Демо' : 'Пример №' + number} · {steps.find(s => s.id === stage)?.title}</span>
+          <button onClick={() => choose('D', originalNumber)}><RotateCcw size={15} /> К текущей заявке</button>
         </div>
       </div>}
     </header>

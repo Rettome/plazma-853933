@@ -11,7 +11,10 @@ function embed(path, mime) {
 
 const assets = {
   'plazma.svg': embed('plazma.svg', 'image/svg+xml'),
-  'materials/invoice-demo.pdf': embed('materials/invoice-demo.pdf', 'application/pdf'),
+}
+for (const name of readdirSync('dist/materials').filter(name => /^invoice-[\w-]+\.pdf$/.test(name))) {
+  const path = 'materials/' + name
+  assets[path] = embed(path, 'application/pdf')
 }
 for (const name of readdirSync('dist/products')) {
   const path = 'products/' + name

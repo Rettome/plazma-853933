@@ -3,7 +3,8 @@ import { ArrowDown, Check, Clock3, Download, FileText, Info, LoaderCircle } from
 import type { OrderView, Stage } from '../domain/order'
 import { DocumentArt } from './DocumentArt'
 import { steps } from './Header'
-import { asset, money } from './format'
+import { money, positions } from './format'
+import { invoiceURL } from '../orderSource'
 
 function Timeline({ stage }: { stage: Stage }) {
   const current = steps.findIndex(step => step.id === stage)
@@ -19,7 +20,7 @@ function Timeline({ stage }: { stage: Stage }) {
   )
 }
 
-function DownloadInvoice({ invoice }: { invoice: OrderView['invoice'] }) {
+function DownloadInvoice({ view }: { view: OrderView }) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
   const active = useRef<AbortController | null>(null)
   useEffect(() => () => active.current?.abort(), [])
@@ -31,7 +32,7 @@ function DownloadInvoice({ invoice }: { invoice: OrderView['invoice'] }) {
     setStatus('loading')
     const timer = window.setTimeout(() => controller.abort(), 15000)
     try {
-      const response = await fetch(asset(invoice.url), { signal: controller.signal })
+      const response = await fetch(invoiceURL(view), { signal: controller.signal })
       if (!response.ok || !response.headers.get('content-type')?.startsWith('application/pdf')) {
         throw new Error('Счёт недоступен')
       }
@@ -40,7 +41,7 @@ function DownloadInvoice({ invoice }: { invoice: OrderView['invoice'] }) {
       controller.signal.throwIfAborted()
       const link = document.createElement('a')
       link.href = URL.createObjectURL(pdf)
-      link.download = invoice.filename
+      link.download = view.invoice.filename
       document.body.append(link)
       link.click()
       link.remove()
@@ -77,13 +78,14 @@ function Invoice({ view }: { view: OrderView }) {
       </div>
       {totalKopecks === null
         ? <p className="no-total">Цены пока уточняются</p>
-        : <p className="total"><strong>{money(totalKopecks)}</strong> за {processedCount} позиций</p>}
+        : <p className="total"><strong>{money(totalKopecks)}</strong> за {processedCount} {positions(processedCount)}</p>}
       <p className="amount-note">
         {stage === 'A' ? 'Сумма появится, когда подберём первые товары.'
+          : pending.length === 0 ? 'В расчёт включены все товары из заявки.'
           : `После подбора ${remaining} сумма заявки может измениться.`}
       </p>
       {invoiceAvailable
-        ? <DownloadInvoice invoice={invoice} />
+        ? <DownloadInvoice view={view} />
         : <div className="not-ready"><Clock3 size={18} /> {stage === 'C' ? 'Готовим PDF' : 'Счёт ещё не сформирован'}</div>}
       <p className="notice"><Info size={15} />{invoiceAvailable ? invoice.note : 'Оплата пока не требуется'}</p>
     </section>
@@ -95,12 +97,15 @@ type OverviewProps = { view: OrderView; onPending: () => void }
 export function Overview({ view, onPending }: OverviewProps) {
   const { stage, processedCount, totalCount, items } = view
   const pending = totalCount - processedCount
-  const last = items.find(row => row.status === 'pending')
+  const firstPending = items.find(row => row.status === 'pending')
+  const scope = `на ${processedCount} ${positions(processedCount)}`
+  const next = pending === 1 ? `Для позиции №${firstPending?.id} мы ещё ищем предложение.`
+    : pending > 1 ? 'По остальным позициям подбор продолжается.' : 'Все товары подобраны.'
   const summary = {
     A: ['Заявка получена', 'Сверим наименования и начнём подбор товаров. От вас пока ничего не требуется.'],
     B: ['Подбираем товары', 'Уже можно проверить первые предложения. Уточним цены и сроки по остальным позициям.'],
-    C: [`Готовим счёт на ${processedCount} позиций`, 'Проверьте подобранные товары. Скоро здесь появится PDF. Подбор оставшейся позиции продолжается.'],
-    D: [`Счёт на ${processedCount} позиций готов`, `Проверьте товары и скачайте счёт. Для позиции №${last?.id} мы ещё ищем предложение.`],
+    C: [`Готовим счёт ${scope}`, `Проверьте товары. Скоро здесь появится PDF. ${next}`],
+    D: [`Счёт ${scope} готов`, `Проверьте товары и скачайте счёт. ${next}`],
   }[stage]
 
   return (
@@ -110,9 +115,9 @@ export function Overview({ view, onPending }: OverviewProps) {
         <div className="progress-copy">
           <div className="counts">
             <span>Подобрано {processedCount} из {totalCount}</span>
-            <button data-testid="jump-pending" onClick={onPending}>
+            {pending > 0 && <button data-testid="jump-pending" onClick={onPending}>
               <Clock3 size={15} /> {pending === 1 ? 'Ожидает' : 'Ожидают'} подбора · {pending} <ArrowDown size={14} />
-            </button>
+            </button>}
           </div>
           <h2>{summary[0]}</h2>
           <p>{summary[1]}</p>

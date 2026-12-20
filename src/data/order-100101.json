@@ -1,0 +1,66 @@
+{
+  "number": "100101",
+  "paymentStatus": "unpaid",
+  "processedCount": 3,
+  "totalCount": 3,
+  "currency": "RUB",
+  "totalKopecks": 1119015,
+  "payer": {
+    "name": "ООО «Демо-Монтаж»",
+    "inn": "0000000101",
+    "kpp": "000000101",
+    "address": "г. Учебный, Условный переулок, дом 1",
+    "email": "buyer-100101@example.com",
+    "isFictional": true,
+    "note": "Вымышленные учебные реквизиты. Не для реальных платежей."
+  },
+  "invoice": {
+    "number": "DEMO-100101",
+    "filename": "invoice-100101.pdf",
+    "url": "/materials/invoice-100101.pdf",
+    "isTraining": true,
+    "note": "Учебный счёт. Не для реальных платежей."
+  },
+  "items": [
+    {
+      "id": 1,
+      "clientName": "Труба НПВХ SN4 Ду110, 2 м",
+      "supplierName": "Труба ПВХ DN110×3,2 SN4, 2000 мм",
+      "supplierSku": "DEMO-100101-01",
+      "quantity": 6,
+      "unit": "шт.",
+      "unitPriceKopecks": 148955,
+      "lineTotalKopecks": 893730,
+      "shippingEta": "2-3 рабочих дня после оплаты",
+      "status": "matched",
+      "image": "pipe"
+    },
+    {
+      "id": 2,
+      "clientName": "Отвод DN110 45°",
+      "supplierName": "Отвод ПВХ DN110, 45° для наружной канализации",
+      "supplierSku": "DEMO-100101-02",
+      "quantity": 3,
+      "unit": "шт.",
+      "unitPriceKopecks": 39175,
+      "lineTotalKopecks": 117525,
+      "shippingEta": "2-3 рабочих дня после оплаты",
+      "status": "matched",
+      "image": "bend45"
+    },
+    {
+      "id": 3,
+      "clientName": "Муфта соединительная DN110",
+      "supplierName": "Муфта ПВХ двухраструбная DN110",
+      "supplierSku": "DEMO-100101-03",
+      "quantity": 4,
+      "unit": "шт.",
+      "unitPriceKopecks": 26940,
+      "lineTotalKopecks": 107760,
+      "shippingEta": "2-3 рабочих дня после оплаты",
+      "status": "matched",
+      "image": "coupling"
+    }
+  ],
+  "processingNote": "Все три позиции подобраны и включены в учебный счёт."
+}

@@ -1,13 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowUp } from 'lucide-react'
-import order from './data/order.json'
-import { buildView, type OrderView, type Stage } from './domain/order'
+import { initialSelection, loadOrder, originalNumber, type Selection, type Snapshot } from './orderSource'
 import { Header, OrderHeading, steps } from './ui/Header'
 import { Overview } from './ui/Overview'
 import { Items } from './ui/Items'
 import { money } from './ui/format'
 
-function OrderPage({ view }: { view: OrderView }) {
+function OrderPage({ view, checkedIds }: Snapshot) {
   const [filter, setFilter] = useState<'all' | 'matched' | 'pending'>('all')
   const [search, setSearch] = useState('')
 
@@ -28,8 +27,10 @@ function OrderPage({ view }: { view: OrderView }) {
 
   return (
     <>
+      <OrderHeading view={view} />
       <Overview view={view} onPending={jumpToPending} />
-      <Items view={view} filter={filter} setFilter={setFilter} search={search} setSearch={setSearch} reset={reset} />
+      <Items view={view} initialChecked={checkedIds} filter={filter} setFilter={setFilter}
+        search={search} setSearch={setSearch} reset={reset} />
       <footer>
         <span>Заявка №{view.number}</span>
         <button onClick={() => {
@@ -42,28 +43,51 @@ function OrderPage({ view }: { view: OrderView }) {
 }
 
 export default function App() {
-  const [stage, setStage] = useState<Stage>('D')
-  let view: OrderView
-  try {
-    view = buildView(order, stage)
-  } catch {
-    return <main className="container error">
-      <h1>Не удалось показать заявку</h1>
-      <p>Проверьте данные заявки или попробуйте обновить страницу позже.</p>
-      <button onClick={() => window.location.reload()}>Обновить страницу</button>
-    </main>
+  const [selection, setSelection] = useState(initialSelection)
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    loadOrder(selection, controller.signal).then(result => {
+      if (controller.signal.aborted) return
+      document.title = `Заявка №${result.view.number} · Plazma Online`
+      setSnapshot(result)
+    }).catch(() => {
+      if (!controller.signal.aborted) setFailed(true)
+    })
+    return () => controller.abort()
+  }, [selection])
+
+  function choose(next: Selection) {
+    if (next.number !== selection.number && window.location.protocol !== 'file:') {
+      const url = new URL(window.location.href)
+      if (next.number === originalNumber) url.searchParams.delete('order')
+      else url.searchParams.set('order', next.number)
+      window.history.replaceState(null, '', url)
+    }
+    setFailed(false)
+    setSnapshot(null)
+    setSelection({ ...next })
   }
 
+  const view = snapshot?.view
   return (
     <>
-      <Header stage={stage} onChange={setStage} />
+      <Header selection={selection} onChange={choose} />
       <main className="container">
-        <OrderHeading view={view} />
         <p role="status" className="sr-only">
-          {steps.find(s => s.id === stage)?.title}. Подобрано {view.processedCount} из {view.totalCount}.
-          {view.totalKopecks !== null && money(view.totalKopecks)}
+          {view && <>Заявка №{view.number}. {steps.find(s => s.id === view.stage)?.title}.
+            Подобрано {view.processedCount} из {view.totalCount}.
+            {view.totalKopecks !== null && money(view.totalKopecks)}</>}
         </p>
-        <OrderPage key={stage} view={view} />
+        {failed ? <div className="error" role="alert">
+          <h1>Не удалось открыть заявку</h1>
+          <p>Проверьте подключение и повторите попытку.</p>
+          <button onClick={() => choose(selection)}>Попробовать снова</button>
+        </div> : snapshot
+          ? <OrderPage key={snapshot.view.number + snapshot.view.stage} {...snapshot} />
+          : <p className="loading" role="status">Загружаем заявку…</p>}
       </main>
     </>
   )
