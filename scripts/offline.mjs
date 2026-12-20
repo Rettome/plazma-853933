@@ -15,6 +15,8 @@ const assets = {
 for (const name of readdirSync('dist/materials').filter(name => /^invoice-[\w-]+\.pdf$/.test(name))) {
   const path = 'materials/' + name
   assets[path] = embed(path, 'application/pdf')
+  const preview = 'previews/' + name.replace(/\.pdf$/, '.webp')
+  assets[preview] = embed(preview, 'image/webp')
 }
 for (const name of readdirSync('dist/products')) {
   const path = 'products/' + name

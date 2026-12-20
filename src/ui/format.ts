@@ -11,9 +11,9 @@ const whole = rubles(0)
 const withKopecks = rubles(2)
 export const money = (kopecks: number) => (kopecks % 100 ? withKopecks : whole).format(kopecks / 100)
 
-export function positions(n: number) {
+export function positions(n: number, nominative = false) {
   if (n % 100 >= 11 && n % 100 <= 14) return 'позиций'
-  if (n % 10 === 1) return 'позицию'
+  if (n % 10 === 1) return nominative ? 'позиция' : 'позицию'
   return [2, 3, 4].includes(n % 10) ? 'позиции' : 'позиций'
 }
 

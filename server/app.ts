@@ -30,7 +30,10 @@ function serveFrontend(app: FastifyInstance, root: string) {
 
   // Не открываем dist целиком. В частности, /materials доступен только через API.
   app.register(fastifyStatic, { root, serve: false })
-  for (const file of ['plazma.svg', 'licenses.txt']) {
+  for (const file of [
+    'plazma.svg', 'licenses.txt',
+    'previews/invoice-demo.webp', 'previews/invoice-100101.webp', 'previews/invoice-100102.webp',
+  ]) {
     app.get('/' + file, (_, reply) => reply.sendFile(file))
   }
   for (const folder of ['assets', 'products']) {

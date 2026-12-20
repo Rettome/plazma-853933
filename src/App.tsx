@@ -3,6 +3,7 @@ import { ArrowUp } from 'lucide-react'
 import { initialSelection, loadOrder, originalNumber, type Selection, type Snapshot } from './orderSource'
 import { Header, OrderHeading, steps } from './ui/Header'
 import { Overview } from './ui/Overview'
+import { Shipping } from './ui/Shipping'
 import { Items } from './ui/Items'
 import { money } from './ui/format'
 
@@ -29,6 +30,7 @@ function OrderPage({ view, checkedIds }: Snapshot) {
     <>
       <OrderHeading view={view} />
       <Overview view={view} onPending={jumpToPending} />
+      <Shipping view={view} />
       <Items view={view} initialChecked={checkedIds} filter={filter} setFilter={setFilter}
         search={search} setSearch={setSearch} reset={reset} />
       <footer>

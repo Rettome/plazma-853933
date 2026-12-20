@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Building2, Check, ChevronDown, FlaskConical, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import type { OrderView, Stage } from '../domain/order'
 import { examples, originalNumber, type Selection } from '../orderSource'
+import { CopyPayer } from './CopyPayer'
 import { asset } from './format'
 
 export const steps = [
@@ -108,7 +109,7 @@ export function OrderHeading({ view: { payer, number } }: { view: OrderView }) {
           <div><dt>Адрес</dt><dd>{payer.address}</dd></div>
           <div><dt>Электронная почта</dt><dd>{payer.email}</dd></div>
         </dl>
-        <p>{payer.note}</p>
+        {open && <CopyPayer payer={payer} />}
       </div>
     </div>
   )

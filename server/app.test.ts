@@ -133,10 +133,13 @@ it.each([
 
 it('добавляет признак API и раздаёт только публичные ресурсы интерфейса', async () => {
   const root = tempDir()
-  for (const folder of ['assets', 'products', 'materials']) mkdirSync(join(root, folder))
+  for (const folder of ['assets', 'products', 'previews', 'materials']) mkdirSync(join(root, folder))
   writeFileSync(join(root, 'index.html'), '<html><head></head><body></body></html>')
-  const allowed = ['assets/app.js', 'assets/site.css', 'assets/font.woff2', 'products/pipe.webp', 'plazma.svg', 'licenses.txt']
-  const hidden = ['materials/invoice-demo.pdf', 'other.txt', 'assets/data.json']
+  const allowed = [
+    'assets/app.js', 'assets/site.css', 'assets/font.woff2', 'products/pipe.webp', 'plazma.svg', 'licenses.txt',
+    'previews/invoice-demo.webp', 'previews/invoice-100101.webp', 'previews/invoice-100102.webp',
+  ]
+  const hidden = ['materials/invoice-demo.pdf', 'other.txt', 'assets/data.json', 'previews/other.webp']
   for (const file of [...allowed, ...hidden]) writeFileSync(join(root, file), 'fixture')
   const app = start(':memory:', root)
   for (const route of ['/', '/index.html']) {
