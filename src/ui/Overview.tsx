@@ -1,0 +1,125 @@
+import { useEffect, useRef, useState } from 'react'
+import { ArrowDown, Check, Clock3, Download, FileText, Info, LoaderCircle } from 'lucide-react'
+import type { OrderView, Stage } from '../domain/order'
+import { DocumentArt } from './DocumentArt'
+import { steps } from './Header'
+import { asset, money } from './format'
+
+function Timeline({ stage }: { stage: Stage }) {
+  const current = steps.findIndex(step => step.id === stage)
+  return (
+    <ol className="timeline" aria-label="Обработка заявки">
+      {steps.map(({ id, label }, i) => (
+        <li key={id} className={i < current ? 'done' : ''} aria-current={i === current ? 'step' : undefined}>
+          <span className="point">{i < current ? <Check size={14} strokeWidth={3.2} /> : i > current ? i + 1 : null}</span>
+          <span>{i < current && <span className="sr-only">Пройдено. </span>}{label}</span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function DownloadInvoice({ invoice }: { invoice: OrderView['invoice'] }) {
+  const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
+  const active = useRef<AbortController | null>(null)
+  useEffect(() => () => active.current?.abort(), [])
+
+  async function download() {
+    if (active.current) return
+    const controller = new AbortController()
+    active.current = controller
+    setStatus('loading')
+    const timer = window.setTimeout(() => controller.abort(), 15000)
+    try {
+      const response = await fetch(asset(invoice.url), { signal: controller.signal })
+      if (!response.ok || !response.headers.get('content-type')?.startsWith('application/pdf')) {
+        throw new Error('Счёт недоступен')
+      }
+      const pdf = await response.blob()
+      if (await pdf.slice(0, 5).text() !== '%PDF-') throw new Error('Неверный формат счёта')
+      controller.signal.throwIfAborted()
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(pdf)
+      link.download = invoice.filename
+      document.body.append(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(link.href), 60000)
+      setStatus('idle')
+    } catch {
+      setStatus('error')
+    } finally {
+      clearTimeout(timer)
+      active.current = null
+    }
+  }
+
+  return (
+    <>
+      <button className="download" onClick={download} disabled={status === 'loading'}>
+        {status === 'loading' ? <LoaderCircle className="spinner" size={20} /> : <Download size={20} />}
+        {status === 'loading' ? 'Загружаем счёт…' : 'Скачать счёт'} <span>PDF</span>
+      </button>
+      {status === 'error' && <p role="alert">Не удалось загрузить PDF. Попробуйте скачать ещё раз.</p>}
+    </>
+  )
+}
+
+function Invoice({ view }: { view: OrderView }) {
+  const { stage, invoiceAvailable, invoice, processedCount, totalKopecks, paymentStatus } = view
+  const pending = view.items.filter(item => item.status === 'pending')
+  const remaining = pending.length === 1 ? `позиции №${pending[0].id}` : 'остальных товаров'
+  return (
+    <section className="invoice panel" aria-label="Сумма и оплата">
+      <div className="invoice-header">
+        <h2><FileText size={18} /> {invoiceAvailable ? `Счёт ${invoice.number}` : 'Сумма заявки'}</h2>
+        {invoiceAvailable && paymentStatus === 'unpaid' && <span className="unpaid">Не оплачено</span>}
+      </div>
+      {totalKopecks === null
+        ? <p className="no-total">Цены пока уточняются</p>
+        : <p className="total"><strong>{money(totalKopecks)}</strong> за {processedCount} позиций</p>}
+      <p className="amount-note">
+        {stage === 'A' ? 'Сумма появится, когда подберём первые товары.'
+          : `После подбора ${remaining} сумма заявки может измениться.`}
+      </p>
+      {invoiceAvailable
+        ? <DownloadInvoice invoice={invoice} />
+        : <div className="not-ready"><Clock3 size={18} /> {stage === 'C' ? 'Готовим PDF' : 'Счёт ещё не сформирован'}</div>}
+      <p className="notice"><Info size={15} />{invoiceAvailable ? invoice.note : 'Оплата пока не требуется'}</p>
+    </section>
+  )
+}
+
+type OverviewProps = { view: OrderView; onPending: () => void }
+
+export function Overview({ view, onPending }: OverviewProps) {
+  const { stage, processedCount, totalCount, items } = view
+  const pending = totalCount - processedCount
+  const last = items.find(row => row.status === 'pending')
+  const summary = {
+    A: ['Заявка получена', 'Сверим наименования и начнём подбор товаров. От вас пока ничего не требуется.'],
+    B: ['Подбираем товары', 'Уже можно проверить первые предложения. Уточним цены и сроки по остальным позициям.'],
+    C: [`Готовим счёт на ${processedCount} позиций`, 'Проверьте подобранные товары. Скоро здесь появится PDF. Подбор оставшейся позиции продолжается.'],
+    D: [`Счёт на ${processedCount} позиций готов`, `Проверьте товары и скачайте счёт. Для позиции №${last?.id} мы ещё ищем предложение.`],
+  }[stage]
+
+  return (
+    <div className="overview">
+      <section className="progress panel" aria-label="Статус заявки">
+        <DocumentArt stage={stage} />
+        <div className="progress-copy">
+          <div className="counts">
+            <span>Подобрано {processedCount} из {totalCount}</span>
+            <button data-testid="jump-pending" onClick={onPending}>
+              <Clock3 size={15} /> {pending === 1 ? 'Ожидает' : 'Ожидают'} подбора · {pending} <ArrowDown size={14} />
+            </button>
+          </div>
+          <h2>{summary[0]}</h2>
+          <p>{summary[1]}</p>
+        </div>
+        <Timeline stage={stage} />
+      </section>
+      <Invoice view={view} />
+    </div>
+  )
+}

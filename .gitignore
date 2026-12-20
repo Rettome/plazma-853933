@@ -1,0 +1,11 @@
+node_modules/
+dist/
+offline/
+playwright-report/
+test-results/
+*.log
+*.tsbuildinfo
+.env*
+.DS_Store
+.vscode/
+.idea/
